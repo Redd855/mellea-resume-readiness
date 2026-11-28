@@ -317,3 +317,72 @@ match(resume, job, use_llm=True, m=session)
 - Only `required_skills` is scored. `preferred_skills` and `qualifications` are not; qualifications are long sentences ("one year of specialized experience…") that a skill comparison can't judge.
 - The score depends on what the extractors return. Many USAJOBS postings list soft-skill competencies ("Customer Service", "Attention to Detail") that resumes rarely list as skills, so real scores are often low.
 - Whole-word containment can be generous: a resume skill "Management" covers a required "Project management".
+
+## Resume suggestions: `generate_suggestions()`
+
+`analyzer/suggest.py` generates 3–5 draft resume bullets addressing the missing required skills returned by `match()`. Each suggestion references a phrase from the original job posting.
+
+### The data classes
+
+`ResumeSuggestion` and `ResumeSuggestions` live in `analyzer/schemas.py`.
+
+| `ResumeSuggestion` field | Type | What it holds |
+| --- | --- | --- |
+| `missing_skill` | `str` | A required skill identified as missing by the match step |
+| `bullet` | `str` | A draft resume bullet addressing the missing skill |
+| `posting_reference` | `str` | A supporting phrase from the original job posting |
+
+`ResumeSuggestions` contains a list of `ResumeSuggestion` objects returned by the model.
+
+### The generator
+
+`analyzer/suggest.py` holds the Mellea `@generative` function and the `generate_suggestions()` wrapper.
+
+```python
+from analyzer.suggest import generate_suggestions
+
+suggestions = generate_suggestions(posting, result)
+```
+
+The generator takes the original posting and the result returned by `match()`. It generates draft resume bullets based on the missing skills and the duties described in the posting.
+
+### Grounding
+
+`ground_suggestions()` checks each suggestion in plain Python, reusing `is_grounded()` and `normalize()` from `analyzer/grounding.py` (issue #11).
+
+- The missing skill must appear in the match result.
+- The posting reference must appear in the original posting, ignoring differences in case, spacing, punctuation, and accents.
+- The missing skill must appear in both the bullet and the posting reference.
+- Empty and duplicate bullets are removed.
+- If fewer than three valid suggestions are returned, generation is retried, up to three total attempts.
+
+If no missing skills are identified, the generator returns an empty list. If fewer than three valid suggestions remain after all attempts, it raises a `ValueError`.
+
+### Running it
+
+```python
+from analyzer.match import match
+from analyzer.suggest import generate_suggestions
+
+result = match(resume, job)
+suggestions = generate_suggestions(posting, result)
+
+for suggestion in suggestions:
+    print(suggestion.missing_skill)
+    print(suggestion.bullet)
+    print(suggestion.posting_reference)
+```
+
+### Tests
+
+```bash
+uv run python -m pytest tests/test_suggest.py -v
+```
+
+The unit tests check valid suggestions, invalid posting references, unrelated skills, duplicate bullets, and the maximum number of suggestions. No model calls are needed.
+
+### Known limits
+
+- Suggestions only address missing required skills returned by `match()`.
+- The grounding check verifies posting references but cannot guarantee the quality of every generated bullet.
+- Suggested bullets describe accomplishments the applicant could work toward, not verified existing experience. They should only be added to a resume once they accurately reflect the applicant's experience.
