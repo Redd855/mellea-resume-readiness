@@ -317,3 +317,111 @@ match(resume, job, use_llm=True, m=session)
 - Only `required_skills` is scored. `preferred_skills` and `qualifications` are not; qualifications are long sentences ("one year of specialized experience…") that a skill comparison can't judge.
 - The score depends on what the extractors return. Many USAJOBS postings list soft-skill competencies ("Customer Service", "Attention to Detail") that resumes rarely list as skills, so real scores are often low.
 - Whole-word containment can be generous: a resume skill "Management" covers a required "Project management".
+
+## Resume suggestions: `generate_suggestions()`
+
+`analyzer/suggest.py` generates 3–5 draft resume bullets addressing the missing required skills returned by `match()` (issue #14). Each suggestion references a phrase from the original job posting.
+
+### The data classes
+
+`ResumeSuggestion` and `ResumeSuggestions` live in `analyzer/schemas.py`.
+
+| `ResumeSuggestion` field | Type | What it holds |
+| --- | --- | --- |
+| `missing_skill` | `str` | A required skill identified as missing by the match step |
+| `bullet` | `str` | A draft resume bullet addressing the missing skill |
+| `posting_reference` | `str` | A supporting phrase from the original job posting |
+
+`ResumeSuggestions` contains a list of `ResumeSuggestion` objects.
+
+### The generator
+
+`analyzer/suggest.py` holds the Mellea `@generative` function and the `generate_suggestions(posting, match_result)` wrapper.
+
+```python
+from analyzer.suggest import generate_suggestions
+
+suggestions = generate_suggestions(posting, result)
+```
+
+The generator takes the original posting and the result returned by `match()`. It generates suggestions one skill at a time:
+
+- `find_reference()` searches the posting for a sentence containing the missing skill using normalized whole-word comparisons.
+- Mellea generates a draft resume bullet using the missing skill, its posting reference, and the duties described in the posting.
+- The missing skill and posting reference are assigned directly in Python rather than relying on the model to reproduce them correctly.
+
+Selecting skills and references in plain Python prevents the model from inventing references or changing the wording of missing skills.
+
+### Grounding
+
+`ground_suggestions()` checks each suggestion in plain Python, reusing `is_grounded()` and `normalize()` from `analyzer/grounding.py` (issue #11).
+
+- The missing skill must appear in the match result.
+- The posting reference must appear in the original posting as a contiguous phrase, ignoring differences in case, spacing, punctuation, and accents.
+- The posting reference must contain the missing skill.
+- The bullet may paraphrase the missing skill naturally.
+- Empty and duplicate bullets are removed.
+- If fewer than three valid suggestions are returned, generation is retried, up to three total rounds.
+
+If no missing skills are identified, the generator returns an empty list. If fewer than three valid suggestions remain after all attempts, it raises a `ValueError`.
+
+### Running it
+
+```python
+from analyzer.match import match
+from analyzer.suggest import generate_suggestions
+
+result = match(resume, job)
+suggestions = generate_suggestions(posting, result)
+
+for suggestion in suggestions:
+    print(suggestion.missing_skill)
+    print(suggestion.bullet)
+    print(suggestion.posting_reference)
+```
+
+To pass an existing Mellea session:
+
+```python
+suggestions = generate_suggestions(posting, result, m=session)
+```
+
+### Tests
+
+```bash
+uv run python -m pytest tests/test_suggest.py -v
+```
+
+The unit tests check valid suggestions, invalid posting references, unrelated skills, duplicate bullets, and the maximum number of suggestions. No model calls are needed.
+
+To test the complete pipeline using a real posting and resume:
+
+```bash
+uv run python -m tests.manual_suggestions
+```
+
+This test requires Ollama and Granite.
+
+### How well it does
+
+Tested using posting #0 from `data/postings_information-technology_miami-fl.json` and resume #1 from `data/resumes.json`, with Granite 4.2 (3B).
+
+| | Result |
+| --- | --- |
+| Job title | IT Specialist |
+| Resume category | Data Science |
+| Match score | 0.0% |
+| Missing skills | 8 |
+| Valid suggestions | 5 of 5 |
+| Grounded references | 5 of 5 |
+| Generation rounds | 1 |
+
+All integration checks passed. Each returned suggestion contained a missing skill from the match result and a grounded reference from the original posting.
+
+### Known limits
+
+- Suggestions only address missing required skills returned by `match()`.
+- Suggestion quality depends on the skills returned by the posting extractor. Broad skills may produce overlapping suggestions.
+- Generating one suggestion at a time requires more model calls than generating all suggestions at once.
+- The grounding checks verify posting references but cannot guarantee the relevance or factual accuracy of every generated bullet.
+- Suggested bullets describe accomplishments the applicant could work toward, not verified existing experience. They should only be added to a resume once they accurately reflect the applicant's experience.
