@@ -310,3 +310,12 @@ class JobRequirements(Schema):
     @property
     def is_fully_populated(self) -> bool:
         return not self.missing_sections()
+
+class ResumeSuggestion(Schema):
+    missing_skill: str
+    bullet: str
+    posting_reference: str
+
+
+class ResumeSuggestions(Schema):
+    suggestions: list[ResumeSuggestion]
