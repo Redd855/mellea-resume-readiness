@@ -642,10 +642,14 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "mellea" },
+    { name = "ollama" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mellea", specifier = ">=0.8.0" }]
+requires-dist = [
+    { name = "mellea", specifier = ">=0.8.0" },
+    { name = "ollama", specifier = ">=0.6.3" },
+]
 
 [[package]]
 name = "mistletoe"
