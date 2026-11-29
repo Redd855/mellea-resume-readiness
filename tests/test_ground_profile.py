@@ -197,6 +197,12 @@ class GroundProfileTests(unittest.TestCase):
         )
         self.assertEqual([entry.grade for entry in ground_profile(profile, text).education], ["3.7", "8.2/10", None])
 
+    def test_work_authorization_written_in_the_plural_is_kept(self) -> None:
+        text = RESUME + "Open to US Citizens and U.S. Nationals. Permanent residents may apply."
+        for stated in ("US Citizens", "U.S. Nationals", "Permanent residents"):
+            kept = ground_profile(ResumeProfile(work_authorization=stated), text).work_authorization
+            self.assertEqual(kept, stated)
+
     def test_work_authorization_must_mention_citizenship_a_visa_or_a_clearance(self) -> None:
         self.assertIsNone(ground_profile(ResumeProfile(work_authorization="Acme Corp"), RESUME).work_authorization)
         self.assertEqual(
