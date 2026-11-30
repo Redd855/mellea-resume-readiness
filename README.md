@@ -113,14 +113,15 @@ Group 10 built the part of the analyzer that turns raw text into typed data, com
 | [#10](https://github.com/swith004/mellea-resume-readiness/issues/10) | `ResumeProfile`: a resume as typed data | [#18](https://github.com/swith004/mellea-resume-readiness/pull/18) | [Resume extraction](#resume-extraction-resumeprofile) |
 | [#9](https://github.com/swith004/mellea-resume-readiness/issues/9) | `JobRequirements`: a job posting as typed data | [#19](https://github.com/swith004/mellea-resume-readiness/pull/19) | [Posting extraction](#posting-extraction-jobrequirements) |
 | [#13](https://github.com/swith004/mellea-resume-readiness/issues/13) | `match()`: a score and the list of what is missing | [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) | [Match score](#match-score-match) |
+| [#16](https://github.com/swith004/mellea-resume-readiness/issues/16) | Baseline vs Mellea: how often each invents requirements | [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) | [Baseline vs Mellea](#baseline-vs-mellea-how-often-each-invents-requirements) |
 
-This branch (`issue-13-match`) holds the work for #10, #9, #13. The group's later pull requests build on it: [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
+The pull requests are stacked: each one builds on the one before it, so they merge in the order #18, #19, #20, #22.
 
 ### Reproducing our work from a fresh clone
 
-Until the pull requests are merged, this work is on the `issue-13-match` branch of our fork:
+Until the pull requests are merged, all four issues are together on the `main` branch of our fork (and on `issue-16-baseline`). After they are merged, clone this repository instead:
 ```bash
-git clone --branch issue-13-match https://github.com/andreszubi/mellea-resume-readiness.git
+git clone https://github.com/andreszubi/mellea-resume-readiness.git
 cd mellea-resume-readiness
 uv sync                        # installs everything from uv.lock (see Setup above for uv itself)
 ollama pull granite4.2:3b      # the model; only the commands marked "needs Ollama" use it
@@ -129,7 +130,7 @@ ollama pull granite4.2:3b      # the model; only the commands marked "needs Olla
 Run the tests. These do not call the model, so they pass without Ollama:
 ```bash
 uv run python -m unittest discover -s tests -t .
-# -> Ran 259 tests ... OK (skipped=32)
+# -> Ran 315 tests ... OK (skipped=34)
 ```
 
 Run each issue's acceptance check:
@@ -148,12 +149,17 @@ uv run python -m analyzer.match
 # -> Missing: Version control
 # -> Missing: Linux
 # -> Not stated on the resume: U.S. Citizen
+
+# Issue #16: the hallucination rates, counted again from the saved answers (no model needed)
+uv run python -m scripts.compare_hallucination --recount
+# -> | Baseline (one plain prompt) | 761 | 303 | 354 | 104 | 13.7% | 60.2% |
+# -> | Mellea (as shipped) | 707 | 671 | 36 | 0 | 0.0% | 5.1% |
 ```
 
-The 32 skipped tests are the ones that call the model. To run them too, with Ollama running:
+The 34 skipped tests are the ones that call the model. To run them too, with Ollama running:
 ```bash
 RUN_LLM_TESTS=1 uv run python -m unittest discover -s tests -t .
-# -> Ran 259 tests ... OK
+# -> Ran 315 tests ... OK
 ```
 
 ## Resume extraction: `ResumeProfile`
