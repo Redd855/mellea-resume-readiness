@@ -168,6 +168,15 @@ def extract_requirements(posting: dict | str, m: MelleaSession | None = None) ->
     Pass an existing session as `m` to reuse it across calls; otherwise a new
     default session (Ollama + Granite) is started.
     """
+    return ground_requirements(extract_requirements_unchecked(posting, m), _source_text(posting))
+
+
+def extract_requirements_unchecked(posting: dict | str, m: MelleaSession | None = None) -> JobRequirements:
+    """The requirements as the model returned them, before `ground_requirements` checks them.
+
+    `extract_requirements` is this followed by the check. It is separate so the two
+    can be compared: what the model said, and what survived (issue #16).
+    """
     text = _source_text(posting)
     if not text.strip():
         raise ValueError("posting text is empty")
@@ -180,7 +189,7 @@ def extract_requirements(posting: dict | str, m: MelleaSession | None = None) ->
         # Usually the answer was cut off at the token cap, leaving incomplete JSON.
         raise ExtractionError(f"model returned an unreadable answer: {e.errors()[0]['msg']}") from e
 
-    requirements = JobRequirements(
+    return JobRequirements(
         # Competencies written as "Name - definition" are read straight from the text;
         # the model's list adds the skills written in prose. Repeats are dropped.
         required_skills=[*stated_competencies(text), *skills.required_skills],
@@ -193,7 +202,6 @@ def extract_requirements(posting: dict | str, m: MelleaSession | None = None) ->
         min_experience=stated_min_experience(text),
         work_authorization=stated_work_authorization(text),
     )
-    return ground_requirements(requirements, text)
 
 
 def ground_requirements(
