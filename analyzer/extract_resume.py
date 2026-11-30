@@ -102,7 +102,7 @@ _GRADE = re.compile(
 )
 
 _WORK_AUTHORIZATION = re.compile(
-    r"\b(?:citizen|citizenship|national|visa|clearance|permanent resident|green card|work permit|authori[sz]ed to work"
+    r"\b(?:citizens?|citizenship|nationals?|visas?|clearance|permanent residents?|green card|work permit|authori[sz]ed to work"
     r"|work authori[sz]ation|h-?1b|opt|ead)\b",
     re.IGNORECASE,
 )

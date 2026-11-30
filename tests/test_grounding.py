@@ -22,6 +22,24 @@ class GroundingTests(unittest.TestCase):
         for skill in ("javascript", "Node JS", "Extreme Programming (XP)", "c++"):
             self.assertTrue(is_grounded(skill, RESUME), skill)
 
+    def test_initials_read_the_same_with_or_without_full_stops(self) -> None:
+        text = "Must be a U.S. Citizen with a B.S. or Ph.D. from an accredited U.S. school, e.g. in physics."
+        for item in ("US Citizen", "U.S Citizen", "u.s. citizen", "BS", "PhD", "Ph. D.", "US school"):
+            self.assertTrue(is_grounded(item, text), item)
+        self.assertTrue(is_grounded("U.S. Citizen", "Open to US citizens. Must be a US Citizen."))
+
+    def test_an_ampersand_reads_as_and(self) -> None:
+        self.assertTrue(is_grounded("equipment & software", "IT equipment and software applications"))
+        self.assertTrue(is_grounded("research and development", "Research & Development team"))
+        self.assertTrue(is_grounded("AT&T", "Project Manager - AT&T"))
+
+    def test_folding_initials_does_not_join_ordinary_words(self) -> None:
+        # A full stop inside a name, or at the end of a sentence, is still a word break.
+        self.assertTrue(is_grounded("node js", "Experience with Node.js and ASP.NET."))
+        self.assertTrue(is_grounded("ASP NET", "Experience with Node.js and ASP.NET."))
+        self.assertFalse(is_grounded("managementIt", "Leads management.It is required."))
+        self.assertTrue(is_grounded("management", "Leads management.It is required."))
+
     def test_accents_are_ignored(self) -> None:
         self.assertTrue(is_grounded("naive bayes", RESUME))
 
