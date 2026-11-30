@@ -111,14 +111,15 @@ Group 10 built the part of the analyzer that turns raw text into typed data, com
 | Issue | What it adds | Pull request | README section |
 | --- | --- | --- | --- |
 | [#10](https://github.com/swith004/mellea-resume-readiness/issues/10) | `ResumeProfile`: a resume as typed data | [#18](https://github.com/swith004/mellea-resume-readiness/pull/18) | [Resume extraction](#resume-extraction-resumeprofile) |
+| [#9](https://github.com/swith004/mellea-resume-readiness/issues/9) | `JobRequirements`: a job posting as typed data | [#19](https://github.com/swith004/mellea-resume-readiness/pull/19) | [Posting extraction](#posting-extraction-jobrequirements) |
 
-This branch (`issue-10-resume-profile`) holds the work for #10. The group's later pull requests build on it: [#19](https://github.com/swith004/mellea-resume-readiness/pull/19) for issue #9, [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) for issue #13, [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
+This branch (`issue-9-job-requirements`) holds the work for #10, #9. The group's later pull requests build on it: [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) for issue #13, [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
 
 ### Reproducing our work from a fresh clone
 
-Until the pull requests are merged, this work is on the `issue-10-resume-profile` branch of our fork:
+Until the pull requests are merged, this work is on the `issue-9-job-requirements` branch of our fork:
 ```bash
-git clone --branch issue-10-resume-profile https://github.com/andreszubi/mellea-resume-readiness.git
+git clone --branch issue-9-job-requirements https://github.com/andreszubi/mellea-resume-readiness.git
 cd mellea-resume-readiness
 uv sync                        # installs everything from uv.lock (see Setup above for uv itself)
 ollama pull granite4.2:3b      # the model; only the commands marked "needs Ollama" use it
@@ -127,7 +128,7 @@ ollama pull granite4.2:3b      # the model; only the commands marked "needs Olla
 Run the tests. These do not call the model, so they pass without Ollama:
 ```bash
 uv run python -m unittest discover -s tests -t .
-# -> Ran 129 tests ... OK (skipped=20)
+# -> Ran 192 tests ... OK (skipped=30)
 ```
 
 Run each issue's acceptance check:
@@ -135,12 +136,16 @@ Run each issue's acceptance check:
 # Issue #10: a sample resume comes back as a fully populated ResumeProfile (needs Ollama)
 uv run python -m analyzer.extract_resume --file tests/fixtures/sample_resume.txt
 # -> prints the profile as JSON, then: Fully populated: 8 skills, 2 jobs, 2 education entries, 1 projects, 2 certifications
+
+# Issue #9: a sample posting comes back as fully populated JobRequirements (needs Ollama)
+uv run python -m analyzer.extract_posting --file tests/fixtures/sample_posting.json
+# -> prints the requirements as JSON, then: Fully populated: 4 required skills, 0 preferred skills, 3 qualifications, 0 certifications
 ```
 
-The 20 skipped tests are the ones that call the model. To run them too, with Ollama running:
+The 30 skipped tests are the ones that call the model. To run them too, with Ollama running:
 ```bash
 RUN_LLM_TESTS=1 uv run python -m unittest discover -s tests -t .
-# -> Ran 129 tests ... OK
+# -> Ran 192 tests ... OK
 ```
 
 ## Resume extraction: `ResumeProfile`
