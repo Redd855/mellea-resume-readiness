@@ -4,8 +4,9 @@ import argparse
 import json
 from pathlib import Path
 
+from mellea import start_session
 from mellea.backends.dummy import DummyBackend
-from mellea.core import ModelOutputThunk, Requirement, ValidationResult
+from mellea.core import Backend, ModelOutputThunk, Requirement, ValidationResult
 from mellea.stdlib.context import SimpleContext
 from mellea.stdlib.functional import validate
 from mellea.stdlib.requirements import simple_validate
@@ -17,7 +18,7 @@ from analyzer.schemas import JobRequirements
 
 
 def posting_grounding_requirement(posting: dict) -> Requirement:
-    """Require each extracted value to have a normalized phrase in the posting."""
+    """Require each extracted requirement to have a normalized phrase in the posting."""
     source = posting_text(posting)
     if not source:
         raise ValueError("posting text is empty")
@@ -43,6 +44,33 @@ def posting_grounding_requirement(posting: dict) -> Requirement:
         check_only=True,
     )
 
+def parse_judge_verdict(reply) -> bool:
+    first_line = str(reply).strip().partition("\n")[0].strip().upper()
+
+    if first_line == "YES":
+        return True
+    if first_line == "NO":
+        return False
+    raise ValueError("Expected YES or NO on the first line.")
+
+def posting_ground_requirement_llm(posting: dict) -> Requirement:
+    """Require each extracted requirement to appear in the posting as judged by LLM."""
+
+    source = posting_text(posting)
+    if not source:
+        raise ValueError("posting text is empty")
+
+    return Requirement(
+        "Check only the nonempty values in the extracted JSON. "
+        "Use the posting as evidence. Do not require the extraction to list "
+        "everything in the posting. "
+        "Write YES alone on the first line if every extracted value is supported."
+        "Otherwise, write NO alone on the first line, then list each unsupported "
+        "field and value copied from the extracted JSON.\n\n"
+        f"<job_posting>\n{source}\n</job_posting>",
+        output_to_bool=parse_judge_verdict,
+        check_only=True,
+    )
 
 def validate_posting_requirements(
     posting: dict, requirements: JobRequirements
@@ -54,13 +82,19 @@ def validate_posting_requirements(
     # An empty dummy backend fails if validation tries to call a model.
     return validate(requirement, context, DummyBackend([]))[0]
 
+def validate_posting_requirements_combined(
+        posting: dict, requirements: JobRequirements, backend: Backend
+) -> list[ValidationResult]:
+    """Run the Mellea requirement against an assembled extraction with inference."""
+    requirement = [posting_grounding_requirement(posting), posting_ground_requirement_llm(posting)]
+    output = ModelOutputThunk(value=requirements.model_dump_json())
+    context = SimpleContext().add(output)
+    return validate(requirement, context, backend)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("posting", type=Path, help="Original job posting as a single JSON object")
-    parser.add_argument(
-        "--requirements", type=Path, help="Use saved JobRequirements JSON without extracting again"
-    )
+    parser.add_argument("--requirements", type=Path, help="Use saved JobRequirements JSON without extracting again")
     args = parser.parse_args(argv)
     try:
         posting = json.loads(args.posting.read_text(encoding="utf-8-sig"))
@@ -72,13 +106,18 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             from analyzer.extract_posting import extract_requirements
-
             requirements = extract_requirements(posting)
-        result = validate_posting_requirements(posting, requirements)
+        session = start_session()
+        python_result, llm_result = validate_posting_requirements_combined(posting, requirements, session.backend)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    print(result.reason)
-    return 0 if result.as_bool() else 1
+    print("Python check:", python_result.reason)
+    if llm_result.as_bool():
+        print("LLM check: passed")
+    else:
+        print("LLM check: failed")
+        print(llm_result.reason or llm_result.error)
+    return 0 if python_result.as_bool() and llm_result.as_bool() else 1
 
 
 if __name__ == "__main__":
