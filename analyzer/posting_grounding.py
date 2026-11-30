@@ -1,0 +1,85 @@
+"""Check extracted job requirements against the original posting."""
+
+import argparse
+import json
+from pathlib import Path
+
+from mellea.backends.dummy import DummyBackend
+from mellea.core import ModelOutputThunk, Requirement, ValidationResult
+from mellea.stdlib.context import SimpleContext
+from mellea.stdlib.functional import validate
+from mellea.stdlib.requirements import simple_validate
+from pydantic import ValidationError
+
+from analyzer.grounding import ungrounded
+from analyzer.posting_layout import posting_text
+from analyzer.schemas import JobRequirements
+
+
+def posting_grounding_requirement(posting: dict) -> Requirement:
+    """Require each extracted value to have a normalized phrase in the posting."""
+    source = posting_text(posting)
+    if not source:
+        raise ValueError("posting text is empty")
+
+    def check(requirements_json: str) -> tuple[bool, str]:
+        try:
+            requirements = JobRequirements.model_validate_json(requirements_json)
+        except ValidationError as exc:
+            return False, f"Invalid JobRequirements JSON: {exc.errors()[0]['msg']}"
+
+        unsupported = []
+        for field, value in requirements.model_dump(exclude_none=True).items():
+            items = value if isinstance(value, list) else [value]
+            for item in ungrounded(items, source):
+                unsupported.append(f"{field}: {item!r}")
+        if unsupported:
+            return False, "Unsupported requirements:\n" + "\n".join(unsupported)
+        return True, "Every extracted requirement phrase appears in the posting."
+
+    return Requirement(
+        "Each extracted job requirement must appear in the posting.",
+        validation_fn=simple_validate(check),
+        check_only=True,
+    )
+
+
+def validate_posting_requirements(
+    posting: dict, requirements: JobRequirements
+) -> ValidationResult:
+    """Run the Mellea requirement against an assembled extraction without inference."""
+    requirement = posting_grounding_requirement(posting)
+    output = ModelOutputThunk(value=requirements.model_dump_json())
+    context = SimpleContext().add(output)
+    # An empty dummy backend fails if validation tries to call a model.
+    return validate(requirement, context, DummyBackend([]))[0]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("posting", type=Path, help="Original job posting as a single JSON object")
+    parser.add_argument(
+        "--requirements", type=Path, help="Use saved JobRequirements JSON without extracting again"
+    )
+    args = parser.parse_args(argv)
+    try:
+        posting = json.loads(args.posting.read_text(encoding="utf-8-sig"))
+        if not isinstance(posting, dict) or not posting_text(posting):
+            raise ValueError("expected a single posting JSON object with source text")
+        if args.requirements:
+            requirements = JobRequirements.model_validate_json(
+                args.requirements.read_text(encoding="utf-8-sig")
+            )
+        else:
+            from analyzer.extract_posting import extract_requirements
+
+            requirements = extract_requirements(posting)
+        result = validate_posting_requirements(posting, requirements)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    print(result.reason)
+    return 0 if result.as_bool() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
