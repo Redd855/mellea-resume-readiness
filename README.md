@@ -102,6 +102,60 @@ The flags are optional and can be combined. A resume must match all of them to b
 | `--list-categories` | Print each category and its resume count, then exit. |
 
 
+## Group 10: schemas, matching, and baseline
+
+**Authors:** Andres Zubizarreta, Carmen Cura, and Sergio Zubizarreta.
+
+Group 10 built the part of the analyzer that turns raw text into typed data, compares the two, and measures how reliable the result is. Each assigned issue has its own pull request and its own section in this README.
+
+| Issue | What it adds | Pull request | README section |
+| --- | --- | --- | --- |
+| [#10](https://github.com/swith004/mellea-resume-readiness/issues/10) | `ResumeProfile`: a resume as typed data | [#18](https://github.com/swith004/mellea-resume-readiness/pull/18) | [Resume extraction](#resume-extraction-resumeprofile) |
+| [#9](https://github.com/swith004/mellea-resume-readiness/issues/9) | `JobRequirements`: a job posting as typed data | [#19](https://github.com/swith004/mellea-resume-readiness/pull/19) | [Posting extraction](#posting-extraction-jobrequirements) |
+| [#13](https://github.com/swith004/mellea-resume-readiness/issues/13) | `match()`: a score and the list of what is missing | [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) | [Match score](#match-score-match) |
+
+This branch (`issue-13-match`) holds the work for #10, #9, #13. The group's later pull requests build on it: [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
+
+### Reproducing our work from a fresh clone
+
+Until the pull requests are merged, this work is on the `issue-13-match` branch of our fork:
+```bash
+git clone --branch issue-13-match https://github.com/andreszubi/mellea-resume-readiness.git
+cd mellea-resume-readiness
+uv sync                        # installs everything from uv.lock (see Setup above for uv itself)
+ollama pull granite4.2:3b      # the model; only the commands marked "needs Ollama" use it
+```
+
+Run the tests. These do not call the model, so they pass without Ollama:
+```bash
+uv run python -m unittest discover -s tests -t .
+# -> Ran 259 tests ... OK (skipped=32)
+```
+
+Run each issue's acceptance check:
+```bash
+# Issue #10: a sample resume comes back as a fully populated ResumeProfile (needs Ollama)
+uv run python -m analyzer.extract_resume --file tests/fixtures/sample_resume.txt
+# -> prints the profile as JSON, then: Fully populated: 8 skills, 2 jobs, 2 education entries, 1 projects, 2 certifications
+
+# Issue #9: a sample posting comes back as fully populated JobRequirements (needs Ollama)
+uv run python -m analyzer.extract_posting --file tests/fixtures/sample_posting.json
+# -> prints the requirements as JSON, then: Fully populated: 4 required skills, 0 preferred skills, 3 qualifications, 0 certifications
+
+# Issue #13: one resume and one posting give a score and a missing list (no model needed)
+uv run python -m analyzer.match
+# -> Match score: 75.0% (6 of 8 requirements met)
+# -> Missing: Version control
+# -> Missing: Linux
+# -> Not stated on the resume: U.S. Citizen
+```
+
+The 32 skipped tests are the ones that call the model. To run them too, with Ollama running:
+```bash
+RUN_LLM_TESTS=1 uv run python -m unittest discover -s tests -t .
+# -> Ran 259 tests ... OK
+```
+
 ## Resume extraction: `ResumeProfile`
 
 `analyzer/` turns raw resume text into typed data.
