@@ -112,14 +112,15 @@ Group 10 built the part of the analyzer that turns raw text into typed data, com
 | --- | --- | --- | --- |
 | [#10](https://github.com/swith004/mellea-resume-readiness/issues/10) | `ResumeProfile`: a resume as typed data | [#18](https://github.com/swith004/mellea-resume-readiness/pull/18) | [Resume extraction](#resume-extraction-resumeprofile) |
 | [#9](https://github.com/swith004/mellea-resume-readiness/issues/9) | `JobRequirements`: a job posting as typed data | [#19](https://github.com/swith004/mellea-resume-readiness/pull/19) | [Posting extraction](#posting-extraction-jobrequirements) |
+| [#13](https://github.com/swith004/mellea-resume-readiness/issues/13) | `match()`: a score and the list of what is missing | [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) | [Match score](#match-score-match) |
 
-This branch (`issue-9-job-requirements`) holds the work for #10, #9. The group's later pull requests build on it: [#20](https://github.com/swith004/mellea-resume-readiness/pull/20) for issue #13, [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
+This branch (`issue-13-match`) holds the work for #10, #9, #13. The group's later pull requests build on it: [#22](https://github.com/swith004/mellea-resume-readiness/pull/22) for issue #16.
 
 ### Reproducing our work from a fresh clone
 
-Until the pull requests are merged, this work is on the `issue-9-job-requirements` branch of our fork:
+Until the pull requests are merged, this work is on the `issue-13-match` branch of our fork:
 ```bash
-git clone --branch issue-9-job-requirements https://github.com/andreszubi/mellea-resume-readiness.git
+git clone --branch issue-13-match https://github.com/andreszubi/mellea-resume-readiness.git
 cd mellea-resume-readiness
 uv sync                        # installs everything from uv.lock (see Setup above for uv itself)
 ollama pull granite4.2:3b      # the model; only the commands marked "needs Ollama" use it
@@ -128,7 +129,7 @@ ollama pull granite4.2:3b      # the model; only the commands marked "needs Olla
 Run the tests. These do not call the model, so they pass without Ollama:
 ```bash
 uv run python -m unittest discover -s tests -t .
-# -> Ran 192 tests ... OK (skipped=30)
+# -> Ran 259 tests ... OK (skipped=32)
 ```
 
 Run each issue's acceptance check:
@@ -140,12 +141,19 @@ uv run python -m analyzer.extract_resume --file tests/fixtures/sample_resume.txt
 # Issue #9: a sample posting comes back as fully populated JobRequirements (needs Ollama)
 uv run python -m analyzer.extract_posting --file tests/fixtures/sample_posting.json
 # -> prints the requirements as JSON, then: Fully populated: 4 required skills, 0 preferred skills, 3 qualifications, 0 certifications
+
+# Issue #13: one resume and one posting give a score and a missing list (no model needed)
+uv run python -m analyzer.match
+# -> Match score: 75.0% (6 of 8 requirements met)
+# -> Missing: Version control
+# -> Missing: Linux
+# -> Not stated on the resume: U.S. Citizen
 ```
 
-The 30 skipped tests are the ones that call the model. To run them too, with Ollama running:
+The 32 skipped tests are the ones that call the model. To run them too, with Ollama running:
 ```bash
 RUN_LLM_TESTS=1 uv run python -m unittest discover -s tests -t .
-# -> Ran 192 tests ... OK
+# -> Ran 259 tests ... OK
 ```
 
 ## Resume extraction: `ResumeProfile`
@@ -315,3 +323,102 @@ RUN_LLM_TESTS=1 uv run python -m unittest tests.test_extract_posting  # calls th
 - Three of the 40 saved postings (direct-hire notices) are under 1,000 characters and only link elsewhere, so they cannot come back fully populated.
 - Federal postings describe skills as competencies and duties more than as tool names, so `required_skills` holds phrases such as "Customer Service" that a resume rarely repeats word for word. Matching them is left to the match step.
 - The fixed-wording readers only cover USAJOBS phrasing; postings from other sources rely on the model alone.
+
+## Match score: `match()`
+
+`analyzer/match.py` compares a `ResumeProfile` against `JobRequirements` and returns a score and the list of requirements the resume is missing (issue #13).
+
+```python
+from analyzer.match import match
+
+result = match(resume, job)
+result.score      # 75.0
+result.missing    # ['Version control', 'Linux']
+```
+
+### The result
+
+| `Match` field | Type | Meaning |
+| --- | --- | --- |
+| `score` | `float \| None` | Share of the checked requirements the resume meets, 0–100. `None` when the posting has nothing the resume could be checked against. |
+| `missing` | `list[str]` | Requirements the resume does not meet, in the posting's wording. |
+| `possible` | `list[str]` | Requirements only the model thinks are covered (see below). Reported, never counted. |
+| `unverified` | `list[str]` | Requirements the resume says nothing about, such as citizenship. Left out of the score. |
+| `missing_preferred` | `list[str]` | Preferred skills not on the resume. Listed, not scored. |
+| `checks` | `list[Check]` | Every requirement with its result and the evidence: `kind`, `requirement`, `status`, `evidence`, `how`. |
+
+`score` and `missing` are the two fields agreed in the week-1 interface contract; the others add detail without changing them.
+
+### What is checked
+
+| Requirement | Compared with | Met when |
+| --- | --- | --- |
+| Each required skill | `skills`, `skill_experience`, `certifications` | A resume entry is the same skill (rules below). |
+| Each certification | `certifications`, `skills` | Same rules as skills. |
+| Each spoken language | `languages`, `skills` | Same rules as skills. |
+| Education | `education` | The resume's highest degree is at or above the lowest level the posting names. The posting's entries are treated as alternatives, because federal postings list ways to qualify ("a bachelor's degree, OR 24 semester hours, OR ..."). |
+| Minimum experience | `total_experience`, else `skill_experience` | A stated total decides it either way. Without one, the longest time given for a single skill can show the minimum is met, never that it is not. |
+| Work authorization | `work_authorization` | The resume states the same status. |
+
+When the resume does not say (no citizenship, no stated experience), the requirement is `unverified`, not `missing`: a resume that leaves something out has not failed it.
+
+The score is requirements met divided by requirements that could be judged. A posting with no requirements has no score; it used to score 100%, which read as a perfect match for a posting that had simply failed to extract.
+
+### How two names are compared
+
+All of this is plain Python, so every match can be checked by hand, and `check.how` records which rule applied.
+
+1. **Same name.** Case, punctuation, accents, plurals, and filler words are ignored (`Problem Solving` = `Problem solving skills`), and so are a few known other names (`JS` = `JavaScript`, `K8s` = `Kubernetes`, `MS Excel` = `Microsoft Excel`).
+2. **More specific.** The resume entry contains the requirement as whole words (`Python` is met by `Python programming`).
+3. **Part of the requirement.** The requirement contains the resume entry as whole words (`SQL databases` is met by `SQL`), unless the resume entry is only a general word: `Management` does not meet `Project management`, and `IT` does not meet `IT equipment and software applications`.
+4. **Abbreviation.** One is the initials of the other (`ML` = `Machine Learning`).
+
+Whole words only: `Java` never meets `JavaScript`, and `JS` does not meet `Node.js`.
+
+### The model's suggestions (`use_llm=True`)
+
+Some pairs are the same skill with nothing in the names to show it: `Git` is version control. With `use_llm=True`, the required skills that code could not match are shown to the model, which names the resume skill it thinks covers each one. Code checks only that the named skill is really on the resume. The requirement is then reported as `possible`, with the resume skill as evidence, and **is not counted in the score**.
+
+It is not counted because the model is not reliable enough to decide a score. On 34 pairs with a known answer (16 the same skill, 18 different):
+
+| | Same-skill pairs found (of 16) | Different pairs accepted (of 18) |
+| --- | --- | --- |
+| The code rules above | 9 | 0 |
+| The model step as first written (counted in the score) | 9 | 2 |
+| The model step now (reported as `possible`) | 2 more flagged | 2 flagged, 0 counted |
+
+The pairs are in `tests/test_match.py`. As first written, the step also raised one real pairing of a saved posting and resume from 0% to 75%, by crediting a network security resume with "System Administrator".
+
+### Running it
+
+From the project root:
+```bash
+uv run python -m analyzer.match            # a hand-made resume and posting, no model needed
+# -> Match score: 75.0% (6 of 8 requirements met)
+# -> Missing: Version control
+# -> Missing: Linux
+# -> Not stated on the resume: U.S. Citizen
+
+uv run python -m analyzer.match --llm      # adds the model's suggestions (needs Ollama + Granite)
+# -> Match score: 75.0% (6 of 8 requirements met)
+# -> Missing: Linux
+# -> Possible: Version control (the model suggests the resume's "Git"; not counted)
+# -> Not stated on the resume: U.S. Citizen
+
+uv run python -m analyzer.match --evidence # also prints what on the resume met each requirement
+uv run python -m analyzer.match --resume-index 656 --posting-index 0   # real data; calls the model to extract both
+```
+
+### Tests
+```bash
+uv run python -m unittest tests.test_match                      # no model calls
+RUN_LLM_TESTS=1 uv run python -m unittest tests.test_match      # also the model's suggestions
+```
+
+### Known limits
+- **Real scores are often low.** Many USAJOBS postings list soft-skill competencies ("Customer Service", "Attention to Detail") that resumes rarely name, and the score depends on what the two extractors return.
+- **Every requirement counts the same.** A posting with 30 required skills and one citizenship requirement is scored almost entirely on the skills.
+- **"Part of the requirement" can be generous.** A resume that lists `React` meets a requirement for `React Native`. `check.how` shows when this rule was the reason.
+- **Education is compared by level only**, not by field: a bachelor's degree in any subject meets "a bachelor's degree in engineering".
+- **`qualifications` are not scored.** They are sentences ("one year of specialized experience installing ...") that a name comparison cannot judge.
+- **Skills only a person would connect are missed by code** (`Git` and version control). The model can flag them as `possible`; it cannot make them count.
