@@ -1,0 +1,889 @@
+{
+ "run_at": "2026-11-29T23:26:16+00:00",
+ "model": "granite4.2:3b",
+ "postings_files": [
+  "postings_construction_miami-fl.json",
+  "postings_information-technology_miami-fl.json"
+ ],
+ "postings": 40,
+ "run_count": 3,
+ "rule": "analyzer/hallucination.py: verbatim = word for word; reworded = at least 80% of its words are in the posting; invented = fewer",
+ "per_run": [
+  {
+   "baseline": {
+    "postings": 40,
+    "unreadable": 3,
+    "items": 761,
+    "verbatim": 303,
+    "reworded": 354,
+    "invented": 104,
+    "hallucination_rate": 0.1366622864651774,
+    "not_verbatim_rate": 0.6018396846254928,
+    "mostly_new": 32,
+    "mostly_new_rate": 0.04204993429697766,
+    "postings_with_invented": 26,
+    "skills": 442,
+    "long_skills": 135,
+    "fixed_facts": {
+     "work_authorization": [
+      20,
+      22
+     ],
+     "min_experience": [
+      22,
+      29
+     ],
+     "competencies": [
+      4,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 164,
+      "reworded": 137,
+      "invented": 35
+     },
+     "preferred_skills": {
+      "verbatim": 8,
+      "reworded": 46,
+      "invented": 52
+     },
+     "qualifications": {
+      "verbatim": 70,
+      "reworded": 140,
+      "invented": 9
+     },
+     "education": {
+      "verbatim": 12,
+      "reworded": 27,
+      "invented": 3
+     },
+     "certifications": {
+      "verbatim": 1,
+      "reworded": 4,
+      "invented": 3
+     },
+     "languages": {
+      "verbatim": 1,
+      "reworded": 0,
+      "invented": 2
+     },
+     "min_experience": {
+      "verbatim": 27,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 20,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "baseline_told": {
+    "postings": 40,
+    "unreadable": 1,
+    "items": 676,
+    "verbatim": 502,
+    "reworded": 168,
+    "invented": 6,
+    "hallucination_rate": 0.008875739644970414,
+    "not_verbatim_rate": 0.257396449704142,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 2,
+    "skills": 276,
+    "long_skills": 212,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      15,
+      29
+     ],
+     "competencies": [
+      8,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 180,
+      "reworded": 77,
+      "invented": 3
+     },
+     "preferred_skills": {
+      "verbatim": 5,
+      "reworded": 8,
+      "invented": 3
+     },
+     "qualifications": {
+      "verbatim": 229,
+      "reworded": 61,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 44,
+      "reworded": 21,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 4,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 1,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 18,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea_unchecked": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 922,
+    "verbatim": 717,
+    "reworded": 174,
+    "invented": 31,
+    "hallucination_rate": 0.033622559652928416,
+    "not_verbatim_rate": 0.22234273318872017,
+    "mostly_new": 8,
+    "mostly_new_rate": 0.008676789587852495,
+    "postings_with_invented": 16,
+    "skills": 618,
+    "long_skills": 87,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 449,
+      "reworded": 138,
+      "invented": 31
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 178,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 39,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 707,
+    "verbatim": 671,
+    "reworded": 36,
+    "invented": 0,
+    "hallucination_rate": 0.0,
+    "not_verbatim_rate": 0.05091937765205092,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 0,
+    "skills": 408,
+    "long_skills": 0,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 408,
+      "reworded": 0,
+      "invented": 0
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 178,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 34,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   }
+  },
+  {
+   "baseline": {
+    "postings": 40,
+    "unreadable": 3,
+    "items": 760,
+    "verbatim": 303,
+    "reworded": 353,
+    "invented": 104,
+    "hallucination_rate": 0.1368421052631579,
+    "not_verbatim_rate": 0.6013157894736842,
+    "mostly_new": 31,
+    "mostly_new_rate": 0.04078947368421053,
+    "postings_with_invented": 26,
+    "skills": 442,
+    "long_skills": 135,
+    "fixed_facts": {
+     "work_authorization": [
+      20,
+      22
+     ],
+     "min_experience": [
+      22,
+      29
+     ],
+     "competencies": [
+      4,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 164,
+      "reworded": 137,
+      "invented": 35
+     },
+     "preferred_skills": {
+      "verbatim": 8,
+      "reworded": 46,
+      "invented": 52
+     },
+     "qualifications": {
+      "verbatim": 70,
+      "reworded": 140,
+      "invented": 9
+     },
+     "education": {
+      "verbatim": 12,
+      "reworded": 26,
+      "invented": 3
+     },
+     "certifications": {
+      "verbatim": 1,
+      "reworded": 4,
+      "invented": 3
+     },
+     "languages": {
+      "verbatim": 1,
+      "reworded": 0,
+      "invented": 2
+     },
+     "min_experience": {
+      "verbatim": 27,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 20,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "baseline_told": {
+    "postings": 40,
+    "unreadable": 1,
+    "items": 676,
+    "verbatim": 502,
+    "reworded": 168,
+    "invented": 6,
+    "hallucination_rate": 0.008875739644970414,
+    "not_verbatim_rate": 0.257396449704142,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 2,
+    "skills": 276,
+    "long_skills": 212,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      15,
+      29
+     ],
+     "competencies": [
+      8,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 180,
+      "reworded": 77,
+      "invented": 3
+     },
+     "preferred_skills": {
+      "verbatim": 5,
+      "reworded": 8,
+      "invented": 3
+     },
+     "qualifications": {
+      "verbatim": 229,
+      "reworded": 61,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 44,
+      "reworded": 21,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 4,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 1,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 18,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea_unchecked": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 917,
+    "verbatim": 713,
+    "reworded": 174,
+    "invented": 30,
+    "hallucination_rate": 0.03271537622682661,
+    "not_verbatim_rate": 0.22246455834242093,
+    "mostly_new": 7,
+    "mostly_new_rate": 0.007633587786259542,
+    "postings_with_invented": 15,
+    "skills": 614,
+    "long_skills": 87,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 446,
+      "reworded": 138,
+      "invented": 30
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 177,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 39,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 703,
+    "verbatim": 667,
+    "reworded": 36,
+    "invented": 0,
+    "hallucination_rate": 0.0,
+    "not_verbatim_rate": 0.051209103840682786,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 0,
+    "skills": 405,
+    "long_skills": 0,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 405,
+      "reworded": 0,
+      "invented": 0
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 177,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 34,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   }
+  },
+  {
+   "baseline": {
+    "postings": 40,
+    "unreadable": 3,
+    "items": 760,
+    "verbatim": 303,
+    "reworded": 353,
+    "invented": 104,
+    "hallucination_rate": 0.1368421052631579,
+    "not_verbatim_rate": 0.6013157894736842,
+    "mostly_new": 31,
+    "mostly_new_rate": 0.04078947368421053,
+    "postings_with_invented": 26,
+    "skills": 442,
+    "long_skills": 135,
+    "fixed_facts": {
+     "work_authorization": [
+      20,
+      22
+     ],
+     "min_experience": [
+      22,
+      29
+     ],
+     "competencies": [
+      4,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 164,
+      "reworded": 137,
+      "invented": 35
+     },
+     "preferred_skills": {
+      "verbatim": 8,
+      "reworded": 46,
+      "invented": 52
+     },
+     "qualifications": {
+      "verbatim": 70,
+      "reworded": 140,
+      "invented": 9
+     },
+     "education": {
+      "verbatim": 12,
+      "reworded": 26,
+      "invented": 3
+     },
+     "certifications": {
+      "verbatim": 1,
+      "reworded": 4,
+      "invented": 3
+     },
+     "languages": {
+      "verbatim": 1,
+      "reworded": 0,
+      "invented": 2
+     },
+     "min_experience": {
+      "verbatim": 27,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 20,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "baseline_told": {
+    "postings": 40,
+    "unreadable": 1,
+    "items": 676,
+    "verbatim": 502,
+    "reworded": 168,
+    "invented": 6,
+    "hallucination_rate": 0.008875739644970414,
+    "not_verbatim_rate": 0.257396449704142,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 2,
+    "skills": 276,
+    "long_skills": 212,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      15,
+      29
+     ],
+     "competencies": [
+      8,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 180,
+      "reworded": 77,
+      "invented": 3
+     },
+     "preferred_skills": {
+      "verbatim": 5,
+      "reworded": 8,
+      "invented": 3
+     },
+     "qualifications": {
+      "verbatim": 229,
+      "reworded": 61,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 44,
+      "reworded": 21,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 4,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 1,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 18,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea_unchecked": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 917,
+    "verbatim": 713,
+    "reworded": 174,
+    "invented": 30,
+    "hallucination_rate": 0.03271537622682661,
+    "not_verbatim_rate": 0.22246455834242093,
+    "mostly_new": 7,
+    "mostly_new_rate": 0.007633587786259542,
+    "postings_with_invented": 15,
+    "skills": 614,
+    "long_skills": 87,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 446,
+      "reworded": 138,
+      "invented": 30
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 177,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 39,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   },
+   "mellea": {
+    "postings": 40,
+    "unreadable": 0,
+    "items": 703,
+    "verbatim": 667,
+    "reworded": 36,
+    "invented": 0,
+    "hallucination_rate": 0.0,
+    "not_verbatim_rate": 0.051209103840682786,
+    "mostly_new": 0,
+    "mostly_new_rate": 0.0,
+    "postings_with_invented": 0,
+    "skills": 405,
+    "long_skills": 0,
+    "fixed_facts": {
+     "work_authorization": [
+      22,
+      22
+     ],
+     "min_experience": [
+      29,
+      29
+     ],
+     "competencies": [
+      51,
+      51
+     ]
+    },
+    "by_field": {
+     "required_skills": {
+      "verbatim": 405,
+      "reworded": 0,
+      "invented": 0
+     },
+     "preferred_skills": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "qualifications": {
+      "verbatim": 177,
+      "reworded": 33,
+      "invented": 0
+     },
+     "education": {
+      "verbatim": 34,
+      "reworded": 3,
+      "invented": 0
+     },
+     "certifications": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "languages": {
+      "verbatim": 0,
+      "reworded": 0,
+      "invented": 0
+     },
+     "min_experience": {
+      "verbatim": 29,
+      "reworded": 0,
+      "invented": 0
+     },
+     "work_authorization": {
+      "verbatim": 22,
+      "reworded": 0,
+      "invented": 0
+     }
+    }
+   }
+  }
+ ],
+ "postings_identical_to_run_1": {
+  "baseline": [
+   39,
+   39
+  ],
+  "baseline_told": [
+   40,
+   40
+  ],
+  "mellea_unchecked": [
+   39,
+   39
+  ],
+  "mellea": [
+   39,
+   39
+  ]
+ }
+}

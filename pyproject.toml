@@ -5,4 +5,5 @@ description = "Resume skills-gap analyzer built with Mellea"
 requires-python = ">=3.11"
 dependencies = [
     "mellea>=0.8.0",
+    "ollama>=0.6.3",
 ]

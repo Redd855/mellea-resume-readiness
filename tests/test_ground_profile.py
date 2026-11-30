@@ -146,6 +146,12 @@ class GroundProfileTests(unittest.TestCase):
         self.assertEqual(grounded.languages, ["English", "Hindi"])
         self.assertEqual(grounded.skills, ["Python"])
 
+    def test_a_job_title_is_not_also_a_skill(self) -> None:
+        profile = ResumeProfile(
+            skills=["Python", "Jr. Analyst"], experience=[Experience(title="Jr. Analyst", organization="Acme Corp")]
+        )
+        self.assertEqual(ground_profile(profile, RESUME).skills, ["Python"])
+
     def test_a_programming_language_is_not_a_spoken_language(self) -> None:
         # "Python" and "Oracle" are in the resume, but nobody speaks them.
         profile = ResumeProfile(languages=["English", "Python", "Oracle"])
@@ -190,6 +196,12 @@ class GroundProfileTests(unittest.TestCase):
             ]
         )
         self.assertEqual([entry.grade for entry in ground_profile(profile, text).education], ["3.7", "8.2/10", None])
+
+    def test_work_authorization_written_in_the_plural_is_kept(self) -> None:
+        text = RESUME + "Open to US Citizens and U.S. Nationals. Permanent residents may apply."
+        for stated in ("US Citizens", "U.S. Nationals", "Permanent residents"):
+            kept = ground_profile(ResumeProfile(work_authorization=stated), text).work_authorization
+            self.assertEqual(kept, stated)
 
     def test_work_authorization_must_mention_citizenship_a_visa_or_a_clearance(self) -> None:
         self.assertIsNone(ground_profile(ResumeProfile(work_authorization="Acme Corp"), RESUME).work_authorization)
