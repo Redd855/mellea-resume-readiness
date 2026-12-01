@@ -1,8 +1,10 @@
 import io
+import json
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from mellea.backends.dummy import DummyBackend
@@ -60,14 +62,36 @@ class PostingGroundingTests(unittest.TestCase):
         posting = directory / "posting.json"
         posting.write_text('{"qualifications": "Python required."}', encoding="utf-8")
         saved = directory / "requirements.json"
-        saved.write_text('{"required_skills": ["Java"]}', encoding="utf-8")
 
         extract = self.enterContext(patch("analyzer.extract_posting.extract_requirements"))
         extract.return_value = JobRequirements(required_skills=["Python"])
-        output = self.enterContext(redirect_stdout(io.StringIO()))
 
-        self.assertEqual(main([str(posting)]), 0)
-        self.assertEqual(main([str(posting), "--requirements", str(saved)]), 1)
+        # Saved skill, judge reply, expected exit code, expected output
+        cases = [
+            (None, "YES", 0, "LLM check: passed"),
+            ("Java", "YES", 1, "required_skills: 'Java'"),
+            ("Python", "NO\nrequired_skills: Python", 1, "NO\nrequired_skills: Python"),
+            ("Python", "I cannot tell.", 1, "Expected YES or NO on the first line."),
+        ]
+
+        for saved_skill, reply, expected_code, expected_output in cases:
+            with self.subTest(saved_skill=saved_skill, reply=reply):
+                args = [str(posting)]
+                if saved_skill is not None:
+                    saved.write_text(
+                        json.dumps({"required_skills": [saved_skill]}), encoding="utf-8"
+                    )
+                    args.extend(["--requirements", str(saved)])
+
+                backend = DummyBackend([reply])
+                session = SimpleNamespace(backend=backend)
+                with (
+                    patch("analyzer.posting_grounding.start_session", return_value=session),
+                    redirect_stdout(io.StringIO()) as output,
+                ):
+                    self.assertEqual(main(args), expected_code)
+
+                self.assertEqual(backend.idx, 1)
+                self.assertIn(expected_output, output.getvalue())
 
         extract.assert_called_once_with({"qualifications": "Python required."})
-        self.assertIn("required_skills: 'Java'", output.getvalue())
