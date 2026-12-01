@@ -6,7 +6,9 @@ from pathlib import Path
 
 from mellea import start_session
 from mellea.backends.dummy import DummyBackend
+from mellea.backends.model_ids import IBM_GRANITE_4_2_3B
 from mellea.core import Backend, ModelOutputThunk, Requirement, ValidationResult
+from mellea.formatters import TemplateFormatter
 from mellea.stdlib.context import SimpleContext
 from mellea.stdlib.functional import validate
 from mellea.stdlib.requirements import simple_validate
@@ -15,6 +17,8 @@ from pydantic import ValidationError
 from analyzer.grounding import ungrounded
 from analyzer.posting_layout import posting_text
 from analyzer.schemas import JobRequirements
+
+JUDGE_TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 
 
 def posting_grounding_requirement(posting: dict) -> Requirement:
@@ -45,11 +49,14 @@ def posting_grounding_requirement(posting: dict) -> Requirement:
     )
 
 def parse_judge_verdict(reply) -> bool:
-    first_line = str(reply).strip().partition("\n")[0].strip().upper()
+    first_line, _, details = str(reply).strip().partition("\n")
+    verdict = first_line.strip().upper()
 
-    if first_line == "YES":
+    if verdict == "YES":
         return True
-    if first_line == "NO":
+    if verdict == "NO":
+        if not details.strip():
+            raise ValueError("Judge returned NO without listing unsupported requirements.")
         return False
     raise ValueError("Expected YES or NO on the first line.")
 
@@ -61,12 +68,7 @@ def posting_ground_requirement_llm(posting: dict) -> Requirement:
         raise ValueError("posting text is empty")
 
     return Requirement(
-        "Check only the nonempty values in the extracted JSON. "
-        "Use the posting as evidence. Do not require the extraction to list "
-        "everything in the posting. "
-        "Write YES alone on the first line if every extracted value is supported."
-        "Otherwise, write NO alone on the first line, then list each unsupported "
-        "field and value copied from the extracted JSON.\n\n"
+        "Every extracted job requirement must be supported by the original posting.\n\n"
         f"<job_posting>\n{source}\n</job_posting>",
         output_to_bool=parse_judge_verdict,
         check_only=True,
@@ -107,7 +109,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             from analyzer.extract_posting import extract_requirements
             requirements = extract_requirements(posting)
-        session = start_session()
+        formatter = TemplateFormatter(IBM_GRANITE_4_2_3B, template_path=str(JUDGE_TEMPLATES))
+        session = start_session(model_id=IBM_GRANITE_4_2_3B, formatter=formatter)
         python_result, llm_result = validate_posting_requirements_combined(posting, requirements, session.backend)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

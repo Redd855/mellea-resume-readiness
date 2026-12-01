@@ -532,7 +532,7 @@ One thing the numbers do not support: that a plain prompt cannot be made honest.
 - **"Invented" is a word test, not a judgement of meaning.** A short item with one changed word form ("hardware and software configuration" where the posting says "configuring") falls under 80% and counts as invented. The stricter column, under half the words in the posting, avoids that: 4.2% for the plain baseline, 0.9% for Mellea before its check, and 0.0% for the other two.
 - **Misfiled items are not counted.** An item that is in the posting but under the wrong field counts as word for word. The "skills longer than 6 words" column is the only measure of that here.
 - **Requirements only.** The issue also mentions suggestions, but suggested resume bullets (#14) do not exist yet, so there was nothing to compare.
-- **"Mellea" here is this repository's extractor** with its plain-Python check. The grounding requirement and repair from issues #11 and #12 are not written yet; when they are, the same script can measure them.
+- **"Mellea" in these results refers to Group 10's extractor** with its plain-Python cleanup. These results were recorded before the Issue #11 grounding checks and Issue #12 repair work.
 - **One small model and 40 federal postings** from two searches. Three of the postings are short notices with no requirements in them.
 
 ### Reproducing it
@@ -550,4 +550,27 @@ The results are saved in `results/`: `hallucination_summary.json` has the counts
 ```bash
 uv run python -m unittest tests.test_hallucination tests.test_baseline tests.test_compare_hallucination   # no model calls
 RUN_LLM_TESTS=1 uv run python -m unittest tests.test_baseline                                             # calls the model
+```
+
+## Group 11 — Posting grounding (Issue #11)
+
+The grounding command checks extracted `JobRequirements` against the original posting. The Python check looks for each phrase in the posting text. The LLM judge checks whether the posting supports each extracted value. The command prints both results and exits with `0` when both pass or `1` when either fails.
+
+From the project root, run this bundled example with Ollama running and Granite downloaded:
+
+```powershell
+# Extract requirements from the sample posting, then run both checks.
+uv run python -m analyzer.posting_grounding tests/fixtures/sample_posting.json
+```
+
+To check saved requirements, replace `<posting-file>` and `<requirements-file>` with the paths to your original posting JSON and its corresponding requirements JSON. The placeholders are example arguments.
+
+```powershell
+uv run python -m analyzer.posting_grounding "<posting-file>" --requirements "<requirements-file>"
+```
+
+`--requirements` skips extraction. The LLM judge still uses Ollama. The automated tests use simulated judge replies and run without Ollama:
+
+```powershell
+uv run python -m unittest tests.test_posting_grounding -v
 ```

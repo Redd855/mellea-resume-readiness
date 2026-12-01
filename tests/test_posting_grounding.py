@@ -72,6 +72,7 @@ class PostingGroundingTests(unittest.TestCase):
             ("Java", "YES", 1, "required_skills: 'Java'"),
             ("Python", "NO\nrequired_skills: Python", 1, "NO\nrequired_skills: Python"),
             ("Python", "I cannot tell.", 1, "Expected YES or NO on the first line."),
+            ("Python", "NO", 1, "Judge returned NO without listing unsupported requirements."),
         ]
 
         for saved_skill, reply, expected_code, expected_output in cases:

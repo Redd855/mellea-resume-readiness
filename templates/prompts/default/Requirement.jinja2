@@ -1,0 +1,15 @@
+Check whether the posting supports each nonempty value in the extracted requirements.
+Ignore empty lists, null values, and omitted fields. Use the posting as evidence.
+The extraction does not need to include everything in the posting.
+
+If every extracted value is supported, reply with YES alone.
+Otherwise, write NO alone on the first line. On the following lines, list each
+unsupported field and value copied from the extracted requirements. For example:
+NO
+required_skills: Kubernetes
+
+Extracted requirements:
+{{ output }}
+
+Requirement and source posting:
+{{ description }}
