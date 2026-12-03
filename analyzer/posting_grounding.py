@@ -69,6 +69,10 @@ def parse_judge_verdict(reply) -> bool:
         return False
     raise ValueError("Expected YES or NO on the first line.")
 
+class PostingGroundingJudge(Requirement):
+    """Use the posting-specific prompt for the LLM grounding check."""
+
+
 def posting_ground_requirement_llm(posting: dict) -> Requirement:
     """Require each extracted requirement to appear in the posting as judged by LLM."""
 
@@ -76,7 +80,7 @@ def posting_ground_requirement_llm(posting: dict) -> Requirement:
     if not source:
         raise ValueError("posting text is empty")
 
-    return Requirement(
+    return PostingGroundingJudge(
         "Every extracted job requirement must be supported by the original posting.\n\n"
         f"<job_posting>\n{source}\n</job_posting>",
         output_to_bool=parse_judge_verdict,
@@ -118,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             from analyzer.extract_posting import extract_requirements
             requirements = extract_requirements(posting)
+
+        # Use this formatter only for the posting-grounding judge.
+        # Mellea matches the requirement object's class name to
+        # PostingGroundingJudge.jinja2 in the custom template directory.
         formatter = TemplateFormatter(IBM_GRANITE_4_2_3B, template_path=str(JUDGE_TEMPLATES))
         session = start_session(model_id=IBM_GRANITE_4_2_3B, formatter=formatter)
         python_result, llm_result = validate_posting_requirements_combined(posting, requirements, session.backend)
