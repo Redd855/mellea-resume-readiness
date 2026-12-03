@@ -574,3 +574,25 @@ uv run python -m analyzer.posting_grounding "<posting-file>" --requirements "<re
 ```powershell
 uv run python -m unittest tests.test_posting_grounding -v
 ```
+## Grounding: before and after repair (Issue #12)
+
+We ran the first 15 IT postings through Group 10's extractor twice:
+
+- **Before:** the model's first answer, with no checking.
+- **After:** the same request, checked with the grounding requirement. If an item isn't in the posting, Mellea tells the model the posting's real wording (or to remove the item) and lets it try again, up to 3 times.
+
+Both are scored with Group 10's counting rule.
+
+| | Items | Word for word | Reworded | Invented | Grounding rate | Hallucination rate |
+|---|---|---|---|---|---|---|
+| Before | 304 | 257 | 39 | 8 | 84.5% | 2.6% |
+| After repair | 213 | 211 | 2 | 0 | 99.1% | 0.0% |
+
+**Results:** repair removed every invented item and fixed almost all reworded ones. The trade-off is shorter answers, because the model also drops some correct items while repairing. Small differences between single postings are noise, since Granite doesn't always give the same answer twice.
+
+Per-posting results are in `results/grounding_rate.json`.
+
+### Running it
+
+    uv run python -m analyzer.measure_grounding --limit 15   # needs Ollama
+    uv run python -m unittest tests.test_measure_grounding   # no model needed

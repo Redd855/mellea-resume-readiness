@@ -14,7 +14,7 @@ from mellea.stdlib.functional import validate
 from mellea.stdlib.requirements import simple_validate
 from pydantic import ValidationError
 
-from analyzer.grounding import ungrounded
+from analyzer.grounding import ungrounded, closest_span
 from analyzer.posting_layout import posting_text
 from analyzer.schemas import JobRequirements
 
@@ -37,9 +37,18 @@ def posting_grounding_requirement(posting: dict) -> Requirement:
         for field, value in requirements.model_dump(exclude_none=True).items():
             items = value if isinstance(value, list) else [value]
             for item in ungrounded(items, source):
-                unsupported.append(f"{field}: {item!r}")
+                # Give the model the posting's own words when something close exists, so it can fix the item instead of deleting it
+                posting_words = closest_span(item, source)
+                if posting_words:
+                    unsupported.append(f"{field}: {item!r} -> replace with the posting's words: {posting_words!r}")
+                else:
+                    unsupported.append(f"{field}: {item!r} -> not in the posting, remove it")
         if unsupported:
-            return False, "Unsupported requirements:\n" + "\n".join(unsupported)
+            lines = ["These items are NOT in the job posting:"]
+            for item in unsupported:
+                lines.append(f"- {item}")
+            lines.append("Make exactly these changes. Keep every other item exactly as it was.")
+            return False, "\n".join(lines)
         return True, "Every extracted requirement phrase appears in the posting."
 
     return Requirement(
